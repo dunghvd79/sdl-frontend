@@ -1,5 +1,5 @@
 import React, { useState, useEffect, createContext, useContext } from 'react';
-import api from '../services/api';
+import api, { refreshAccessToken } from '../services/api';
 import { clearPersonalData, clearOtherUsersData } from '../utils/userStorage';
 
 // Tạo kênh giao tiếp giữa các tab trình duyệt
@@ -97,6 +97,12 @@ export function AuthProvider({ children }) {
           || serverUser.email !== user.email;
 
         if (hasChanges) {
+          // B101: access token mang role lúc ký, backend xét quyền theo token (không tra DB) → role đổi thì lấy
+          // token mới TRƯỚC khi giao diện hiện quyền mới, tránh vào trang quản trị rồi chỉ nhận 403.
+          // Gia hạn bị từ chối (401) → rơi xuống catch bên dưới và đăng xuất.
+          if (serverUser.role !== user.role) {
+            await refreshAccessToken();
+          }
           // Đăng nhập trả `fullName`, hồ sơ trả `full_name` → ghi cả hai để Navbar (đọc fullName) không hiện tên cũ
           const updatedUser = { ...user, ...serverUser, fullName: serverUser.full_name };
           localStorage.setItem('user', JSON.stringify(updatedUser));

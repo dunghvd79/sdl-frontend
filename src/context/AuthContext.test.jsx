@@ -8,9 +8,10 @@ vi.mock('../services/api', () => ({
     get: vi.fn(() => Promise.resolve({ data: { data: null } })),
     post: vi.fn(() => Promise.resolve({ data: {} })),
   },
+  refreshAccessToken: vi.fn(() => Promise.resolve('new-access-token')),
 }));
 
-import api from '../services/api';
+import api, { refreshAccessToken } from '../services/api';
 import { AuthProvider, useAuth } from './AuthContext';
 
 const wrapper = ({ children }) => <AuthProvider>{children}</AuthProvider>;
@@ -22,6 +23,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   api.get.mockResolvedValue({ data: { data: null } });
   api.post.mockResolvedValue({ data: {} });
+  refreshAccessToken.mockResolvedValue('new-access-token');
 });
 
 describe('AuthContext', () => {
@@ -182,5 +184,54 @@ describe('AuthContext', () => {
       expect(result.current.user.full_name).toBe('Đổi Tên');
     });
     expect(JSON.parse(localStorage.getItem('user')).full_name).toBe('Đổi Tên');
+  });
+
+  // B101: access token mang role lúc ký → đổi role phải lấy token mới TRƯỚC khi giao diện hiện quyền mới (tránh 403)
+  it('role trên máy chủ khác role đang lưu → gia hạn access token rồi mới cập nhật giao diện', async () => {
+    localStorage.setItem('token', 'tok-cu');
+    localStorage.setItem('user', JSON.stringify({ id: 1, email: 'a@b.com', fullName: 'A', full_name: 'A', role: 'CUSTOMER' }));
+    api.get.mockResolvedValue({
+      data: { data: { id: 1, email: 'a@b.com', full_name: 'A', role: 'ADMIN', is_active: true } },
+    });
+    let roleWhenRefreshed = null;
+    let resultRef;
+    refreshAccessToken.mockImplementation(async () => {
+      roleWhenRefreshed = resultRef.current.user.role;
+      return 'tok-moi';
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+    resultRef = result;
+
+    await waitFor(() => expect(result.current.user.role).toBe('ADMIN'));
+    expect(refreshAccessToken).toHaveBeenCalledTimes(1);
+    expect(roleWhenRefreshed).toBe('CUSTOMER'); // giao diện chưa đổi quyền khi đang lấy token
+  });
+
+  it('role không đổi (chỉ đổi tên) → không gia hạn token', async () => {
+    localStorage.setItem('token', 'tok-123');
+    localStorage.setItem('user', JSON.stringify({ id: 1, email: 'a@b.com', fullName: 'Cũ', full_name: 'Cũ', role: 'CUSTOMER' }));
+    api.get.mockResolvedValue({
+      data: { data: { id: 1, email: 'a@b.com', full_name: 'Mới', role: 'CUSTOMER', is_active: true } },
+    });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => expect(result.current.user.full_name).toBe('Mới'));
+    expect(refreshAccessToken).not.toHaveBeenCalled();
+  });
+
+  it('đổi role nhưng gia hạn bị từ chối 401 → đăng xuất, không hiện quyền mới', async () => {
+    localStorage.setItem('token', 'tok-cu');
+    localStorage.setItem('user', JSON.stringify({ id: 1, email: 'a@b.com', role: 'CUSTOMER' }));
+    api.get.mockResolvedValue({
+      data: { data: { id: 1, email: 'a@b.com', full_name: 'A', role: 'ADMIN', is_active: true } },
+    });
+    refreshAccessToken.mockRejectedValue({ response: { status: 401 } });
+
+    const { result } = renderHook(() => useAuth(), { wrapper });
+
+    await waitFor(() => expect(result.current.user).toBeNull());
+    expect(localStorage.getItem('token')).toBeNull();
   });
 });
