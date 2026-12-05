@@ -3245,9 +3245,9 @@ function UserManagerTab() {
 
   const deleteUserMutation = useMutation({
     mutationFn: (userId) => api.delete(`/admin/users/${userId}`),
-    onSuccess: () => {
+    onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ['adminUsers'] });
-      toast.success('Xóa tài khoản người dùng thành công!', { title: 'Xóa người dùng' });
+      toast.success(res?.data?.message || 'Xóa tài khoản người dùng thành công!', { title: 'Xóa người dùng' });
     },
     onError: (err) => toast.error(err.response?.data?.error || err.message, { title: 'Lỗi khi xóa người dùng' })
   });
@@ -3256,7 +3256,7 @@ function UserManagerTab() {
     setConfirmDialog({
       isOpen: true,
       title: 'Xóa tài khoản người dùng',
-      message: `Bạn có chắc chắn muốn xóa tài khoản "${userToDelete.full_name || userToDelete.email}" không? Hành động này sẽ xóa vĩnh viễn tài khoản và toàn bộ dữ liệu liên quan (hồ sơ, giỏ hàng, lịch sử đơn hàng, đánh giá, các cuộc hội thoại RAG...) và KHÔNG THỂ HOÀN TÁC!`,
+      message: `Xoá tài khoản "${userToDelete.full_name || userToDelete.email}"? Thông tin cá nhân và đăng nhập (email, họ tên, SĐT, địa chỉ, mật khẩu, liên kết Google) sẽ bị xoá vĩnh viễn và KHÔNG THỂ HOÀN TÁC. Đơn hàng và đánh giá được giữ lại ở dạng ẩn danh để không ảnh hưởng doanh thu. Nếu chỉ muốn tạm chặn, hãy dùng nút "Khóa".`,
       confirmText: 'Xác nhận xóa',
       variant: 'danger',
       onConfirm: () => {
