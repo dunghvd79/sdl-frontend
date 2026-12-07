@@ -6,6 +6,7 @@ import { Search, Heart, ShoppingCart, Gift, Settings, Bell, Menu, X, ChevronRigh
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 import pigeonImg from '../../picture/bo_Cau.png';
+import { useHideWhileScrolling } from '../hooks/useHideWhileScrolling';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -30,6 +31,8 @@ export default function Navbar() {
   const [mobileSearchQuery, setMobileSearchQuery] = useState('');
   const dropdownRef = useRef(null);
   const bellRef = useRef(null);
+  // Đang cuộn thì trượt header lên ẩn, dừng cuộn thì hiện lại; đang mở menu thì giữ nguyên
+  const headerHidden = useHideWhileScrolling({ disabled: dropdownOpen || bellOpen || isMobileMenuOpen });
 
   const handleMobileSearchSubmit = (e) => {
     e.preventDefault();
@@ -133,7 +136,11 @@ export default function Navbar() {
       </div>
 
       {/* Sticky Container cho Navbar và Slogan */}
-      <header className="sticky top-0 z-50 w-full flex flex-col font-sans border-b border-divider transition-all duration-300">
+      <header
+        className={`sticky top-0 z-50 w-full flex flex-col font-sans border-b border-divider transition-transform duration-300 ease-out motion-reduce:transition-none ${
+          headerHidden ? '-translate-y-full' : 'translate-y-0'
+        }`}
+      >
         {/* Main Navbar */}
         <nav className="w-full px-6 py-3 flex items-center justify-between relative bg-beige">
 
