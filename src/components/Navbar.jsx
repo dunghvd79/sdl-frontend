@@ -7,6 +7,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
 import pigeonImg from '../../picture/bo_Cau.png';
 import { useHideWhileScrolling } from '../hooks/useHideWhileScrolling';
+import { myNotificationsQuery } from '../services/notificationsQuery';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -74,12 +75,7 @@ export default function Navbar() {
 
   const queryClient = useQueryClient();
 
-  const { data: notificationsData } = useQuery({
-    queryKey: ['myNotifications'],
-    queryFn: () => api.get('/notifications').then(r => r.data.data),
-    enabled: !!user,
-    refetchInterval: 15000
-  });
+  const { data: notificationsData } = useQuery(myNotificationsQuery(user));
 
   // Fetch wishlist to get the count of liked books
   const { data: wishlist } = useQuery({

@@ -2,6 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../services/api';
+import { myNotificationsQuery } from '../services/notificationsQuery';
 import { useAuth } from '../context/AuthContext';
 import { Bell, ArrowLeft, Check, CheckCheck, Clock, Package, Megaphone, User } from 'lucide-react';
 
@@ -18,15 +19,7 @@ export default function NotificationsPage() {
   }, [user, navigate]);
 
   // Fetch notifications
-  const { data: notifications, isLoading, isError } = useQuery({
-    queryKey: ['myNotifications'],
-    queryFn: async () => {
-      const response = await api.get('/notifications');
-      return response.data.data;
-    },
-    enabled: !!user,
-    refetchInterval: 15000 // 15s polling to feel real-time
-  });
+  const { data: notifications, isLoading, isError } = useQuery(myNotificationsQuery(user));
 
   // Mark all as read mutation
   const markAllReadMutation = useMutation({
