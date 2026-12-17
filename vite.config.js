@@ -9,5 +9,11 @@ export default defineConfig({
     environment: 'jsdom',
     globals: true,
     setupFiles: './src/test/setup.js',
+    // Node 25+ có sẵn `localStorage` toàn cục (Web Storage của Node); thiếu --localstorage-file thì nó là undefined
+    // và đè lên localStorage của jsdom → mọi test dùng localStorage lỗi. Tắt bản của Node khi chạy test.
+    poolOptions: {
+      forks: { execArgv: ['--no-experimental-webstorage'] },
+      threads: { execArgv: ['--no-experimental-webstorage'] },
+    },
   },
 })
